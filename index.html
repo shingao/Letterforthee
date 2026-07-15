@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Une invitation spéciale 💌</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<style>
+  :root {
+    --rose: #E8637A;
+    --creme: #FDF6F0;
+    --mauve: #C9A6C4;
+    --texte: #5A3E4B;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: linear-gradient(160deg, var(--creme) 0%, #FBEAE6 55%, #F3DCE8 100%);
+    color: var(--texte);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  h1, h2 { font-family: 'Playfair Display', serif; }
+
+  /* ---------- Fond animé : emojis flottants ---------- */
+  #floaters {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 0;
+  }
+  .floater {
+    position: absolute;
+    bottom: -12vh;
+    animation: floatUp linear infinite;
+    opacity: 0.7;
+  }
+  @keyframes floatUp {
+    0%   { transform: translateY(0) rotate(0deg); opacity: 0; }
+    10%  { opacity: 0.75; }
+    90%  { opacity: 0.6; }
+    100% { transform: translateY(-125vh) rotate(35deg); opacity: 0; }
+  }
+
+  /* ---------- Pages ---------- */
+  .page {
+    display: none;
+    position: relative;
+    z-index: 1;
+    min-height: 100vh;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .page.active { display: flex; }
+
+  .card {
+    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid rgba(201, 166, 196, 0.45);
+    border-radius: 24px;
+    box-shadow: 0 18px 45px rgba(232, 99, 122, 0.18);
+    padding: 48px 36px;
+    max-width: 460px;
+    width: 100%;
+    text-align: center;
+    position: relative;
+    animation: fadeInUp 0.7s ease both;
+  }
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(28px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .heart {
+    font-size: 3rem;
+    display: inline-block;
+    animation: pulse 1.2s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50%      { transform: scale(1.22); }
+  }
+
+  h1 { font-size: 1.8rem; margin: 18px 0 30px; line-height: 1.35; }
+  h2 { font-size: 1.7rem; margin-bottom: 8px; color: var(--rose); }
+
+  .btn {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1.05rem;
+    font-weight: 700;
+    border: none;
+    border-radius: 999px;
+    padding: 14px 34px;
+    cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, left 0.25s ease, top 0.25s ease;
+  }
+  .btn-oui {
+    background: var(--rose);
+    color: #fff;
+    box-shadow: 0 8px 20px rgba(232, 99, 122, 0.4);
+  }
+  .btn-oui:hover { transform: scale(1.08); }
+  .btn-non {
+    background: #fff;
+    color: var(--mauve);
+    border: 2px solid var(--mauve);
+  }
+
+  #boutons {
+    display: flex;
+    gap: 18px;
+    justify-content: center;
+    position: relative;
+    min-height: 130px;
+    align-items: flex-start;
+    padding-top: 4px;
+  }
+
+  /* ---------- Formulaire ---------- */
+  form { text-align: left; margin-top: 24px; }
+  label {
+    display: block;
+    font-weight: 500;
+    margin: 16px 0 6px;
+  }
+  input[type="date"], input[type="time"], input[type="text"], input[type="email"] {
+    width: 100%;
+    padding: 12px 14px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1rem;
+    color: var(--texte);
+    background: var(--creme);
+    border: 2px solid var(--mauve);
+    border-radius: 12px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  input:focus { border-color: var(--rose); }
+
+  #erreur {
+    display: none;
+    margin-top: 16px;
+    padding: 12px;
+    border-radius: 12px;
+    background: #FBE3E8;
+    color: var(--rose);
+    font-weight: 500;
+  }
+
+  form .btn-oui { width: 100%; margin-top: 26px; }
+
+  /* ---------- Confirmation ---------- */
+  #chat {
+    width: 100%;
+    max-width: 320px;
+    border-radius: 18px;
+    box-shadow: 0 10px 26px rgba(90, 62, 75, 0.2);
+    margin-bottom: 20px;
+  }
+  #recap {
+    background: var(--creme);
+    border-radius: 14px;
+    padding: 16px;
+    margin: 18px 0;
+    line-height: 1.8;
+  }
+  .message-final {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 1.15rem;
+    color: var(--mauve);
+  }
+
+  /* ---------- Confettis ---------- */
+  #confettis {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 2;
+  }
+  .confetti {
+    position: absolute;
+    top: -4vh;
+    width: 10px;
+    height: 16px;
+    border-radius: 3px;
+    animation: chute linear infinite;
+  }
+  @keyframes chute {
+    0%   { transform: translateY(0) rotate(0deg); }
+    100% { transform: translateY(115vh) rotate(720deg); }
+  }
+
+  /* ---------- Panneau de config ---------- */
+  #config {
+    position: fixed;
+    bottom: 12px;
+    right: 12px;
+    z-index: 3;
+    font-size: 0.8rem;
+    max-width: 260px;
+  }
+  #config summary {
+    cursor: pointer;
+    opacity: 0.4;
+    text-align: right;
+    list-style: none;
+  }
+  #config[open] summary { opacity: 0.8; }
+  #config .panel {
+    background: #fff;
+    border: 1px solid var(--mauve);
+    border-radius: 12px;
+    padding: 14px;
+    margin-top: 8px;
+    box-shadow: 0 8px 20px rgba(90, 62, 75, 0.15);
+  }
+  #config input {
+    width: 100%;
+    margin-bottom: 8px;
+    padding: 7px 10px;
+    font-size: 0.8rem;
+    border-radius: 8px;
+  }
+
+  @media (max-width: 480px) {
+    .card { padding: 36px 22px; }
+    h1 { font-size: 1.45rem; }
+    #boutons { flex-direction: column; align-items: center; min-height: 160px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="floaters"></div>
+
+<!-- ============ PAGE 1 : Accueil ============ -->
+<section id="page1" class="page active">
+  <div class="card">
+    <span class="heart">💖</span>
+    <h1>Would you like to go on a date with me?</h1>
+    <div id="boutons">
+      <button class="btn btn-oui" onclick="goTo(2)">Oui 🥰</button>
+      <button class="btn btn-non" id="btn-non">Non</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PAGE 2 : Sélection ============ -->
+<section id="page2" class="page">
+  <div class="card">
+    <span class="heart">🥳</span>
+    <h2>Yes !! J'en étais sûr·e !</h2>
+    <p>Choisissons le moment parfait…</p>
+    <form id="form-date" novalidate>
+      <label for="date">Quel jour ? *</label>
+      <input type="date" id="date">
+      <label for="heure">À quelle heure ? *</label>
+      <input type="time" id="heure">
+      <label for="lieu">Un lieu en tête ? (optionnel)</label>
+      <input type="text" id="lieu" placeholder="Surprise-moi…">
+      <div id="erreur"></div>
+      <button type="submit" class="btn btn-oui">Confirmer notre date 💕</button>
+    </form>
+  </div>
+</section>
+
+<!-- ============ PAGE 3 : Confirmation ============ -->
+<section id="page3" class="page">
+  <div class="card">
+    <h2>Félicitations ! 🎉</h2>
+    <img id="chat" src="" alt="Un chat mignon pour fêter ça">
+    <div id="recap"></div>
+    <p class="message-final">Un bon moment vous attend... 🌸</p>
+  </div>
+</section>
+
+<div id="confettis"></div>
+
+<!-- ============ Config EmailJS ============ -->
+<details id="config">
+  <summary>⚙️</summary>
+  <div class="panel">
+    <input type="email" id="cfg-mon-email" placeholder="Mon email">
+    <input type="email" id="cfg-son-email" placeholder="Son email">
+    <input type="text" id="cfg-user-id" placeholder="EmailJS User ID (public key)">
+    <input type="text" id="cfg-service-id" placeholder="Service ID">
+    <input type="text" id="cfg-template-id" placeholder="Template ID">
+  </div>
+</details>
+
+<script>
+  /* ---------- Navigation ---------- */
+  function goTo(n) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById('page' + n).classList.add('active');
+  }
+
+  /* ---------- Emojis flottants ---------- */
+  (function () {
+    const emojis = ['💖', '🌸', '⭐', '💕', '🌺', '✨', '❤️', '🌷', '💫', '🌼'];
+    const zone = document.getElementById('floaters');
+    for (let i = 0; i < 22; i++) {
+      const s = document.createElement('span');
+      s.className = 'floater';
+      s.textContent = emojis[i % emojis.length];
+      s.style.left = Math.random() * 100 + 'vw';
+      s.style.fontSize = (16 + Math.random() * 26) + 'px';
+      s.style.animationDuration = (9 + Math.random() * 12) + 's';
+      s.style.animationDelay = -(Math.random() * 15) + 's';
+      zone.appendChild(s);
+    }
+  })();
+
+  /* ---------- Bouton "Non" fuyant ---------- */
+  (function () {
+    const btn = document.getElementById('btn-non');
+    const zone = document.getElementById('boutons');
+
+    function fuir() {
+      const zr = zone.getBoundingClientRect();
+      const br = btn.getBoundingClientRect();
+      const maxX = Math.max(0, zr.width - br.width - 8);
+      const maxY = Math.max(0, zr.height - br.height - 8);
+      btn.style.position = 'absolute';
+      btn.style.left = 4 + Math.random() * maxX + 'px';
+      btn.style.top = 4 + Math.random() * maxY + 'px';
+    }
+
+    btn.addEventListener('mouseenter', fuir);
+    btn.addEventListener('touchstart', function (e) { e.preventDefault(); fuir(); }, { passive: false });
+    btn.addEventListener('pointerdown', function (e) { e.preventDefault(); fuir(); });
+    btn.addEventListener('click', function (e) { e.preventDefault(); fuir(); });
+  })();
+
+  /* ---------- Formulaire ---------- */
+  document.getElementById('form-date').addEventListener('submit', function (e) {
+    e.preventDefault();
+    const date = document.getElementById('date').value;
+    const heure = document.getElementById('heure').value;
+    const lieu = document.getElementById('lieu').value.trim();
+    const erreur = document.getElementById('erreur');
+
+    if (!date || !heure) {
+      erreur.textContent = "Oups… il me faut au moins une date et une heure pour rêver 🌙";
+      erreur.style.display = 'block';
+      return;
+    }
+    erreur.style.display = 'none';
+
+    const dateLisible = new Date(date + 'T' + heure).toLocaleDateString('fr-FR', {
+      weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+    });
+
+    document.getElementById('recap').innerHTML =
+      '📅 <strong>' + dateLisible + '</strong><br>' +
+      '🕐 <strong>' + heure + '</strong><br>' +
+      '📍 <strong>' + (lieu ? escapeHtml(lieu) : 'Lieu surprise 🎁') + '</strong>';
+
+    lancerConfettis();
+    chargerChat();
+    envoyerEmails(dateLisible, heure, lieu || 'Lieu surprise');
+    goTo(3);
+  });
+
+  function escapeHtml(s) {
+    const d = document.createElement('div');
+    d.textContent = s;
+    return d.innerHTML;
+  }
+
+  /* ---------- Chat mignon ---------- */
+  function chargerChat() {
+    const img = document.getElementById('chat');
+    img.onerror = function () {
+      img.onerror = null;
+      img.src = 'https://placekitten.com/400/300';
+    };
+    img.src = 'https://cataas.com/cat?width=400&height=300&t=' + Date.now();
+  }
+
+  /* ---------- Confettis ---------- */
+  function lancerConfettis() {
+    const couleurs = ['#E8637A', '#C9A6C4', '#F7C948', '#7BC4A4', '#7EA6E0', '#F49AC2', '#FDF6F0'];
+    const zone = document.getElementById('confettis');
+    zone.innerHTML = '';
+    for (let i = 0; i < 120; i++) {
+      const c = document.createElement('div');
+      c.className = 'confetti';
+      c.style.left = Math.random() * 100 + 'vw';
+      c.style.background = couleurs[i % couleurs.length];
+      c.style.animationDuration = (3 + Math.random() * 4) + 's';
+      c.style.animationDelay = -(Math.random() * 6) + 's';
+      c.style.transform = 'rotate(' + Math.random() * 360 + 'deg)';
+      zone.appendChild(c);
+    }
+  }
+
+  /* ---------- EmailJS ---------- */
+  function envoyerEmails(date, heure, lieu) {
+    const monEmail = document.getElementById('cfg-mon-email').value.trim();
+    const sonEmail = document.getElementById('cfg-son-email').value.trim();
+    const userId = document.getElementById('cfg-user-id').value.trim();
+    const serviceId = document.getElementById('cfg-service-id').value.trim();
+    const templateId = document.getElementById('cfg-template-id').value.trim();
+
+    if (!userId || !serviceId || !templateId || (!monEmail && !sonEmail)) {
+      console.log('EmailJS non configuré — emails ignorés.', { date, heure, lieu });
+      return;
+    }
+
+    emailjs.init({ publicKey: userId });
+    [monEmail, sonEmail].filter(Boolean).forEach(function (dest) {
+      emailjs.send(serviceId, templateId, {
+        to_email: dest,
+        date: date,
+        heure: heure,
+        lieu: lieu
+      }).then(
+        function () { console.log('Email envoyé à ' + dest); },
+        function (err) { console.log('Échec envoi à ' + dest, err); }
+      );
+    });
+  }
+</script>
+</body>
+</html>
